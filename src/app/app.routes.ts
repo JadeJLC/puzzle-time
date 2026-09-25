@@ -5,6 +5,6 @@ import { Result } from './result';
 
 export const routes: Routes = [
   { path: '', component: Home },
-  { path: 'catpcha', component: Captcha },
+  { path: 'captcha', component: Captcha },
   { path: 'result', component: Result },
 ];

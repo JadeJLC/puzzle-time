@@ -10,7 +10,7 @@
 
 ## 2. Composants
 
-- [ ] `HomeComponent` — écran de départ, bouton "Commencer"
+- [x] `HomeComponent` — écran de départ, bouton "Commencer"
 - [ ] `CaptchaComponent` — logique de challenge + affichage
 - [ ] `ResultComponent` — résumé final
 - [x] Configurer le routing : `/`, `/captcha`, `/result`

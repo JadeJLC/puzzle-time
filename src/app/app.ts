@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, OnInit } from '@angular/core';
 import { RouterOutlet, RouterLink } from '@angular/router';
 
 @Component({
@@ -7,6 +7,21 @@ import { RouterOutlet, RouterLink } from '@angular/router';
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
-export class App {
-  protected readonly title = signal('angulit');
+export class App implements OnInit {
+  protected readonly title = signal('Puzzle Time');
+
+  readonly sectitles: string[] = [
+    'Captcha later',
+    'Solve the captcha',
+    'Are you a human?',
+    'Decaptcher all',
+    'Prove you are not a robot',
+  ];
+
+  randomTitle: string = '';
+
+  ngOnInit(): void {
+    const randomIndex = Math.floor(Math.random() * this.sectitles.length);
+    this.randomTitle = this.sectitles[randomIndex];
+  }
 }
