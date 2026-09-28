@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
-import { title } from 'process';
+import { Component, OnInit, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { GameState, Puzzle } from './game-state';
 
 interface FormattedScore {
   minutes: number;
@@ -12,7 +13,7 @@ interface FormattedScore {
   selector: 'app-home',
   template: `
     <main class="home">
-      <div class="launch-game">
+      <section class="launch-game">
         <h2><i></i>{{ start.title }}</h2>
         <div class="intro">
           {{ start.intro }}
@@ -30,9 +31,9 @@ interface FormattedScore {
         <button (click)="startGame($event.target)" [disabled]="!canStartGame">
           {{ start.button }}
         </button>
-      </div>
+      </section>
 
-      <div class="last-result">
+      <section class="last-result">
         <h2><i></i>{{ result.title }}</h2>
 
         <div>
@@ -52,20 +53,23 @@ interface FormattedScore {
             >{{ result.noresult }}
           }
         </div>
-      </div>
+      </section>
 
-      <div class="rules">
+      <section class="rules">
         <h2><i></i>{{ rules.title }}</h2>
 
         @for (rule of rules.rules; track rule) {
           <span>{{ rule }}</span>
         }
-      </div>
+      </section>
     </main>
   `,
   styleUrl: './app.css',
 })
 export class Home implements OnInit {
+  private readonly state = inject(GameState);
+  private readonly router = inject(Router);
+
   protected readonly rules = {
     title: 'How to play',
     rules: [
@@ -124,15 +128,13 @@ export class Home implements OnInit {
 
   lastScore: FormattedScore | null = null;
 
-  protected selectedPuzzles: Array<{ name: string; name_fr: string; active: boolean }> = [];
-
   ngOnInit(): void {
     if (this.result.scores.length === 0) {
       this.lastScore = null;
       return;
     }
 
-    const sortedScores = [...this.result.scores].sort((a, b) => b.seconds - a.seconds);
+    const sortedScores = [...this.result.scores].sort((a, b) => a.seconds - b.seconds);
     const item = sortedScores[0];
 
     const secondes = item.seconds % 60;
@@ -179,15 +181,9 @@ export class Home implements OnInit {
 
   startGame(target: EventTarget | null): void {
     this.handleButtonPressEffect(target);
-    const activePuzzles = this.availablePuzzles.filter((puzzle) => puzzle.active);
+    const selected = this.availablePuzzles.filter((p) => p.active);
 
-    activePuzzles.forEach((puzzle) => {
-      this.selectedPuzzles.push(puzzle);
-    });
-
-    console.log('Lancement de la partie');
-    console.log('Puzzles activés :', this.selectedPuzzles);
-
-    // window.location.href = '/captcha';
+    this.state.setSelectedPuzzles(selected);
+    this.router.navigate(['/captcha']);
   }
 }

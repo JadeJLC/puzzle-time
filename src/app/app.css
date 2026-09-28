@@ -22,6 +22,10 @@
   width: 100vw;
 }
 
+.invisible {
+  /* display: none; */
+}
+
 button {
   border: var(--border-classic);
   font-family: var(--font-button);
@@ -115,14 +119,17 @@ p {
   color: var(--gray-700);
 }
 
-main {
-  max-width: 1500px;
-  margin: auto;
-  min-height: 100%;
+main.home {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   grid-template-rows: auto;
   gap: 15px;
+}
+
+main {
+  max-width: 1500px;
+  margin: auto;
+  min-height: 100%;
 
   padding: 15px;
 
@@ -130,14 +137,16 @@ main {
   position: relative;
 }
 
-.home > div {
+.home section,
+.captcha section {
   border: var(--border-classic);
   border-bottom: var(--thicker-bottom);
   padding: 10px 15px;
   border-radius: var(--medium-radius);
 }
 
-.home > div h2 {
+.home section h2,
+.captcha section h2 {
   margin: 0px 0px 10px 00px;
   font-family: var(--font-title);
   font-weight: 400;
@@ -146,14 +155,14 @@ main {
   position: relative;
 }
 
-.home > div h2 i {
+.home section h2 i {
   top: 0px;
   left: 0px;
   padding: 5px;
   border-radius: var(--small-radius);
 }
 
-.home > div h2 i::before {
+.home section h2 i::before {
   width: 22px;
   height: 22px;
 }
@@ -215,13 +224,15 @@ main {
   margin-top: 3px;
 }
 
-.last-result {
+.last-result,
+.captcha-timeline {
   background-color: var(--hover-gold);
   padding: 10px 15px;
   transform: rotate(-1deg);
 }
 
-.last-result h2 {
+.last-result h2,
+.captcha-timeline h2 {
   color: var(--button-white);
   text-shadow: 2px 1px #5b305a;
 }
@@ -315,3 +326,76 @@ main {
   border: var(--border-classic);
   cursor: not-allowed;
 }
+
+/* #region ***** Page captcha */
+main.captcha {
+  margin-top: 20px;
+}
+
+.captcha-timeline {
+  grid-row: span 2 / span 2;
+}
+
+.captcha-timeline > div {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.captcha-timeline article {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+
+  border-top: 2px solid var(--write-classic);
+  padding: 10px;
+  position: relative;
+  font-family: var(--font-button);
+}
+
+.captcha-timeline article::before {
+  content: '';
+  display: block;
+  border-radius: 50%;
+  height: 20px;
+  width: 20px;
+  background-color: var(--background-peach);
+  border: 1px solid var(--write-classic);
+
+  position: absolute;
+  top: -10px;
+}
+
+.captcha-timeline .finished::before {
+  background-color: #83c58e;
+}
+
+.captcha-timeline .finished i {
+  color: lch(from #83c58e calc(l - 20) c h);
+}
+
+.captcha-timeline .current::before {
+  background-color: var(--button-red);
+  border: 2px solid var(--write-classic);
+  transform: scale(1.1);
+}
+
+.captcha-timeline .current i {
+  color: lch(from var(--button-red) calc(l - 20) c h);
+}
+
+.captcha-timeline article span {
+  margin-top: 5px;
+  font-weight: bolder;
+}
+
+.captcha-timeline article i {
+  position: absolute;
+  top: 0px;
+  left: 55%;
+  font-family: var(--font-common);
+  font-size: 0.8em;
+}
+/* #endregion */
