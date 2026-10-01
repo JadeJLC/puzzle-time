@@ -4,6 +4,7 @@ import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { GameState } from './game-state';
 import { Anagram } from './anagram';
+import { MathGame } from './maths';
 
 // Interface for the structured result returned by the method
 export interface CaptchaImage {
@@ -48,10 +49,10 @@ interface UnsplashSearchResponse {
     </section>
     <section class="puzzle-zone">
       <h1>{{ timeline.stage }} {{ state.currentStage() }} : {{ timeline.now_playing }}</h1>
-      <app-anagram />
+      <app-maths />
     </section>
   </main>`,
-  imports: [Anagram],
+  imports: [Anagram, MathGame],
 })
 export class Captcha {
   protected readonly state = inject(GameState);

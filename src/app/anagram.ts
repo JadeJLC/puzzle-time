@@ -1,4 +1,3 @@
-// anagram.ts
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';

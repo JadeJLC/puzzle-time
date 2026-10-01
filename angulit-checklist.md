@@ -17,9 +17,32 @@
 
 ## 3. Logique du captcha
 
+- [ ] Navigation entre étapes (suivant/précédent) sans perdre les réponses déjà données
+- [ ] Validation d'un niveau pour passage au niveau suivant
+- [ ] Affichage du bon captcha sur la page en fonction du niveau actif
+
+### Captcha Images
+
 - [ ] Modèle de données pour un "challenge" (type, contenu, réponse attendue)
 - [ ] Grille d'images sélectionnables (state local : sélection courante)
-- [ ] Navigation entre étapes (suivant/précédent) sans perdre les réponses déjà données
+- [ ] Vérification de la réponse du joueur (comparaison images vs sélection)
+
+### Captcha Anagramme
+
+- [x] API de mot aléatoire à difficulté ajustée (7 lettres, mots communs)
+- [x] Ordre aléatoire des lettres à l'affichage
+- [x] Vérification de la réponse du joueur (comparaison mot souhaité vs input)
+
+### Captcha Cypher
+
+- [ ] Récupération de citations courtes
+- [ ] Cryptage par remplacement de lettres
+- [ ] Vérification de la réponse du joueur (comparaison cryptage vs équivalence sélectionnés)
+
+### Captcha Maths
+
+- [ ] Fonction de création de calculs simples
+- [ ] Vérification du résultat entré par le joueur (comparaison résultat attendu vs input)
 
 ## 4. Validation de formulaire
 
