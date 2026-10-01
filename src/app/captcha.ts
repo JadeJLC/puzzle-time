@@ -68,7 +68,7 @@ export class Captcha {
     current_fr: 'Niveau actuel',
     stage: 'Stage',
     stage_fr: 'Niveau',
-    now_playing: 'Anagram',
+    now_playing: 'Math question',
   };
 
   private readonly http = inject(HttpClient);

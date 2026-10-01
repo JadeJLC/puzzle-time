@@ -48,9 +48,9 @@ export class MathGame implements OnInit {
   }
 
   private getRandomOperator(): string {
-    const index: number = Math.floor(Math.random() * 4);
+    const index: number = Math.floor(Math.random() * 3);
 
-    const operators = ['+', '-', '/', '*'];
+    const operators = ['+', '-', '*'];
     return operators[index];
   }
 
@@ -61,16 +61,13 @@ export class MathGame implements OnInit {
   private writeCalculation(): void {
     const operator = this.getRandomOperator();
 
-    const max = operator == '/' || operator == '*' ? 15 : 80;
-    const min = operator == '/' || operator == '*' ? 1 : 0;
+    const max = operator == '*' ? 15 : 80;
+    const min = 1;
 
-    const first = Math.floor(Math.random() * max + min);
-    const second = Math.floor(Math.random() * max + min);
+    let first = Math.floor(Math.random() * max + min);
+    let second = Math.floor(Math.random() * max + min);
 
     switch (operator) {
-      case '/':
-        this.calcAnswer = first / second;
-        break;
       case '*':
         this.calcAnswer = first * second;
         break;
@@ -78,6 +75,11 @@ export class MathGame implements OnInit {
         this.calcAnswer = first + second;
         break;
       case '-':
+        if (first < second) {
+          const save = second;
+          second = first;
+          first = save;
+        }
         this.calcAnswer = first - second;
         break;
     }

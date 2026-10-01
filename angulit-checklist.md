@@ -41,8 +41,8 @@
 
 ### Captcha Maths
 
-- [ ] Fonction de création de calculs simples
-- [ ] Vérification du résultat entré par le joueur (comparaison résultat attendu vs input)
+- [x] Fonction de création de calculs simples
+- [x] Vérification du résultat entré par le joueur (comparaison résultat attendu vs input)
 
 ## 4. Validation de formulaire
 
