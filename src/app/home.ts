@@ -64,7 +64,6 @@ interface FormattedScore {
       </section>
     </main>
   `,
-  styleUrl: './app.css',
 })
 export class Home implements OnInit {
   private readonly state = inject(GameState);

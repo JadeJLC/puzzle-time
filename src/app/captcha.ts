@@ -3,8 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { GameState } from './game-state';
-import { title } from 'process';
-import { finished } from 'stream';
+import { Anagram } from './anagram';
 
 // Interface for the structured result returned by the method
 export interface CaptchaImage {
@@ -25,7 +24,6 @@ interface UnsplashSearchResponse {
 
 @Component({
   selector: 'app-captcha',
-  styleUrl: './app.css',
   template: `<main class="captcha">
     <section class="captcha-timeline">
       <h2>{{ timeline.title }}</h2>
@@ -48,7 +46,12 @@ interface UnsplashSearchResponse {
         }
       </div>
     </section>
+    <section class="puzzle-zone">
+      <h1>{{ timeline.stage }} {{ state.currentStage() }} : {{ timeline.now_playing }}</h1>
+      <app-anagram />
+    </section>
   </main>`,
+  imports: [Anagram],
 })
 export class Captcha {
   protected readonly state = inject(GameState);
@@ -62,6 +65,9 @@ export class Captcha {
     finished_fr: 'Terminé en',
     current: 'Current stage',
     current_fr: 'Niveau actuel',
+    stage: 'Stage',
+    stage_fr: 'Niveau',
+    now_playing: 'Anagram',
   };
 
   private readonly http = inject(HttpClient);
@@ -109,6 +115,8 @@ export class Captcha {
     'bee',
     'planet',
     'fire',
+    'duck',
+    'poney',
   ];
 
   protected getRandomKeyword(): string {

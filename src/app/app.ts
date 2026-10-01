@@ -5,7 +5,6 @@ import { RouterOutlet, RouterLink } from '@angular/router';
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink],
   templateUrl: './app.html',
-  styleUrl: './app.css',
 })
 export class App implements OnInit {
   protected readonly title = signal('Puzzle Time');
@@ -16,6 +15,7 @@ export class App implements OnInit {
     'Are you a human?',
     'Decaptcher all',
     'Prove you are not a robot',
+    'Time for captchalations',
   ];
 
   randomTitle: string = '';
