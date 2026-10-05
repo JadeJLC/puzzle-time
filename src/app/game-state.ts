@@ -1,4 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
+import { StageResult } from './stage-result';
 
 export interface Puzzle {
   name: string;
@@ -11,6 +12,7 @@ export interface GameStage {
   type: string;
   finished: boolean;
   time: number;
+  summary: StageResult | null;
 }
 
 const PUZZLES_KEY = 'angulit-selected-puzzles';
@@ -39,9 +41,9 @@ export class GameState {
     this.saveAll();
   }
 
-  completeStage(id: number, time: number): void {
+  completeStage(id: number, time: number, summary: StageResult): void {
     this._gameStages.update((stages) =>
-      stages.map((s) => (s.id === id ? { ...s, finished: true, time } : s)),
+      stages.map((s) => (s.id === id ? { ...s, finished: true, time, summary } : s)),
     );
     this.saveAll();
   }
@@ -65,6 +67,7 @@ export class GameState {
       type,
       finished: false,
       time: 0,
+      summary: null,
     }));
   }
 
@@ -91,5 +94,13 @@ export class GameState {
     } catch {
       return fallback;
     }
+  }
+
+  resumeStage(): void {
+    const stages = this._gameStages();
+    const next = stages.find((s) => !s.finished);
+
+    this._currentStage.set(next ? next.id : (stages.at(-1)?.id ?? 1));
+    this.saveAll();
   }
 }

@@ -1,9 +1,11 @@
-import { Component, inject } from '@angular/core';
-import { GameState } from './game-state';
+import { Component, inject, computed, effect } from '@angular/core';
+import { Router } from '@angular/router';
+import { GameState, GameStage } from './game-state';
 import { Anagram } from './anagram';
 import { MathGame } from './maths';
 import { ImageFinder } from './image-finder';
 import { Cypher } from './cypher';
+import { StageResult } from './stage-result';
 
 @Component({
   selector: 'app-captcha',
@@ -15,6 +17,8 @@ import { Cypher } from './cypher';
           <article
             [class.finished]="stage.finished"
             [class.current]="stage.id === state.currentStage()"
+            [class.locked]="!canRevisit(stage)"
+            (click)="revisitStage(stage)"
           >
             @if (stage.finished) {
               <i>{{ timeline.finished }} {{ stage.time }}s</i>
@@ -30,16 +34,69 @@ import { Cypher } from './cypher';
       </div>
     </section>
     <section class="puzzle-zone">
-      <h1>{{ timeline.stage }} {{ state.currentStage() }} : {{ timeline.now_playing }}</h1>
-      <app-cypher />
+      <h1>{{ timeline.stage }} {{ state.currentStage() }} : {{ currentType() }}</h1>
+
+      @if (currentStageData()?.finished) {
+        <div class="stage-recap">
+          <p>{{ timeline.alreadyDone }}</p>
+
+          @let summary = currentStageData()?.summary;
+
+          @if (summary) {
+            @if (summary.kind === 'text') {
+              <p>{{ summary.text }}</p>
+            } @else if (summary.kind === 'images') {
+              <div class="image-grid">
+                @for (image of summary.images; track image.id) {
+                  <div
+                    class="image-tile recap"
+                    [class.selected]="summary.selectedIds.includes(image.id)"
+                    [class.correct]="summary.solutionIds.includes(image.id)"
+                  >
+                    <span class="check">✔</span>
+                    <img [src]="image.url" alt="" />
+                  </div>
+                }
+              </div>
+            }
+          }
+
+          <p>{{ timeline.finished }} {{ currentStageData()?.time }}s</p>
+          <button (click)="resumeToCurrent()">{{ timeline.resume }}</button>
+        </div>
+      } @else {
+        @switch (currentType()) {
+          @case ('Image finder') {
+            <app-image-finder (solved)="onStageSolved($event)" />
+          }
+          @case ('Math question') {
+            <app-maths (solved)="onStageSolved($event)" />
+          }
+          @case ('Cypher') {
+            <app-cypher (solved)="onStageSolved($event)" />
+          }
+          @case ('Anagram') {
+            <app-anagram (solved)="onStageSolved($event)" />
+          }
+        }
+      }
     </section>
   </main>`,
   imports: [Anagram, MathGame, ImageFinder, Cypher],
 })
 export class Captcha {
   protected readonly state = inject(GameState);
+  private readonly router = inject(Router);
+
   protected readonly puzzles = this.state.selectedPuzzles;
   protected gameStages = this.state.gameStages;
+
+  protected readonly currentStageData = computed(() =>
+    this.gameStages().find((s) => s.id === this.state.currentStage()),
+  );
+  protected readonly currentType = computed(() => this.currentStageData()?.type ?? '');
+
+  private stageStartedAt = Date.now();
 
   protected timeline = {
     title: 'Challenge stages',
@@ -50,6 +107,44 @@ export class Captcha {
     current_fr: 'Niveau actuel',
     stage: 'Stage',
     stage_fr: 'Niveau',
-    now_playing: 'Image finder',
+    alreadyDone: 'You already completed this stage.',
+    alreadyDone_fr: 'Vous avez déjà terminé cette étape.',
+    resume: 'Continue where you left off',
+    resume_fr: "Reprendre là où je m'étais arrêté",
   };
+  constructor() {
+    // Redémarre le chrono à chaque changement d'étape
+    effect(() => {
+      this.state.currentStage();
+      this.stageStartedAt = Date.now();
+    });
+  }
+
+  protected onStageSolved(summary: StageResult): void {
+    const stage = this.currentStageData();
+    if (!stage) return;
+
+    const elapsed = Math.round((Date.now() - this.stageStartedAt) / 1000);
+    this.state.completeStage(stage.id, elapsed, summary);
+
+    const next = this.gameStages().find((s) => !s.finished);
+    if (next) {
+      this.state.goToStage(next.id);
+    } else {
+      this.router.navigate(['/result']);
+    }
+  }
+
+  protected canRevisit(stage: GameStage): boolean {
+    return stage.finished || stage.id === this.state.currentStage();
+  }
+
+  protected resumeToCurrent(): void {
+    this.state.resumeStage();
+  }
+
+  protected revisitStage(stage: GameStage): void {
+    if (!this.canRevisit(stage)) return;
+    this.state.goToStage(stage.id);
+  }
 }

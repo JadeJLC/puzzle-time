@@ -130,6 +130,13 @@ main.home {
   gap: 15px;
 }
 
+@media (max-width: 700px) {
+  main.home {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+}
+
 main {
   max-width: 1500px;
   margin: auto;
@@ -239,6 +246,10 @@ main {
 .captcha-timeline h2 {
   color: var(--button-white);
   text-shadow: 2px 1px #5b305a;
+}
+
+.captcha-timeline article:not(.locked) {
+  cursor: pointer;
 }
 
 .last-result h2 i {
@@ -389,6 +400,14 @@ main.captcha {
 
 .captcha-timeline .current i {
   color: lch(from var(--button-red) calc(l - 20) c h);
+}
+
+.captcha-timeline .current.finished::before {
+  background-color: #9183c5;
+}
+
+.captcha-timeline .current.finished i {
+  color: #413375;
 }
 
 .captcha-timeline article span {

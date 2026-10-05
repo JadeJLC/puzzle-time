@@ -65,9 +65,9 @@
 
 ## Bonus
 
-- [ ] Plusieurs types de challenges (images, maths, texte) tirés aléatoirement par session
+- [x] Plusieurs types de challenges (images, maths, texte)
 - [ ] Animations Angular (`@angular/animations`) sur transitions d'étapes
-- [ ] Responsive (CSS Grid/Flexbox, media queries)
+- [x] Responsive (CSS Grid/Flexbox, media queries)
 - [ ] Tests unitaires (`TestBed`, Jasmine/Karma ou Jest)
 
 ## Notions Angular à réviser

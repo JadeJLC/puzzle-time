@@ -1,11 +1,6 @@
-import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal, output } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map, of } from 'rxjs';
-
-interface QuotableResponse {
-  content: string;
-  author: string;
-}
+import { StageResult } from './stage-result';
 
 type Mapping = Record<string, string>;
 
@@ -65,10 +60,11 @@ interface Cell {
 })
 export class Cypher implements OnInit {
   private readonly http = inject(HttpClient);
+  protected readonly solved = output<StageResult>();
 
   fullAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   QUOTE_API_URL = 'https://api.quotable.io/random';
-  maxLength = 80;
+  maxLength = 60;
 
   defaultQuotes: string[] = [
     'Stay hungry, stay foolish',
@@ -77,6 +73,103 @@ export class Cypher implements OnInit {
     'Less is more',
     'The best way out is always through',
     'Knowledge is power',
+    'The journey of a thousand miles begins with one step',
+    'Actions speak louder than words',
+    'Better late than never',
+    'Practice makes perfect',
+    'Time is money',
+    'Every cloud has a silver lining',
+    'A picture is worth a thousand words',
+    'The early bird catches the worm',
+    'Where there is a will, there is a way',
+    'Rome was not built in a day',
+    'Honesty is the best policy',
+    'Look before you leap',
+    'Fortune favors the bold',
+    'Small steps every day add up to big changes',
+    'Curiosity killed the cat but satisfaction brought it back',
+    'The pen is mightier than the sword',
+    'Necessity is the mother of invention',
+    'Patience is a virtue',
+    'Who dares wins',
+    'Still waters run deep',
+    'No pain, no gain',
+    'Every expert was once a beginner',
+    'Hope for the best, prepare for the worst',
+    'Keep it simple and stay curious',
+    'Measure twice, cut once',
+    'The only way to do great work is to love what you do',
+    'Failure is simply the opportunity to begin again',
+    'Do what you can, with what you have, where you are',
+    "A journey of a thousand miles begins beneath one's feet",
+    'Good things come to those who wait',
+    'Two heads are better than one',
+    "Don't count the days, make the days count",
+    'Every saint has a past, and every sinner has a future',
+    "You miss a hundred percent of the shots you don't take",
+    'Knowing is not enough, we must apply',
+    'Think twice before you speak',
+    'Out of sight, out of mind',
+    'Nothing is impossible for those who try',
+    'Life is what happens while you are busy making other plans',
+    'The mind is everything, what you think you become',
+    'Laughter is the best medicine',
+    'Almost everything will work again if you unplug it for a few minutes',
+    'Be yourself, everyone else is already taken',
+    'Quality is never an accident',
+  ];
+
+  defaultQuotesFr: string[] = [
+    'Qui vivra verra',
+    'Mieux vaut tard que jamais',
+    "Pierre qui roule n'amasse pas mousse",
+    "L'appétit vient en mangeant",
+    "Petit à petit, l'oiseau fait son nid",
+    "Qui s'excuse s'accuse",
+    'Rien ne sert de courir, il faut partir à point',
+    "Le temps, c'est de l'argent",
+    'Tel père, tel fils',
+    "Chat échaudé craint l'eau froide",
+    'Les bons comptes font les bons amis',
+    'Après la pluie, le beau temps',
+    "Qui ne risque rien n'a rien",
+    'Les petits ruisseaux font les grandes rivières',
+    "L'union fait la force",
+    "Un tien vaut mieux que deux tu l'auras",
+    "Il n'y a pas de fumée sans feu",
+    'La nuit porte conseil',
+    'Chacun voit midi à sa porte',
+    "Les paroles s'envolent, les écrits restent",
+    'Il faut cultiver notre jardin',
+    'Qui trop embrasse mal étreint',
+    "Vouloir c'est pouvoir",
+    'À cheval donné on ne regarde pas la bouche',
+    "Rome ne s'est pas faite en un jour",
+    'La patience est mère de toutes les vertus',
+    'Les chiens aboient, la caravane passe',
+    'Apprendre sans réfléchir est vain, réfléchir sans apprendre est dangereux',
+    'Le savoir est une richesse que personne ne peut nous voler',
+    "Tout ce qui brille n'est pas or",
+    'Mieux vaut prévenir que guérir',
+    "Il ne faut pas vendre la peau de l'ours avant de l'avoir tué",
+    'À quelque chose malheur est bon',
+    'Les absents ont toujours tort',
+    'Qui sème le vent récolte la tempête',
+    'On ne peut pas plaire à tout le monde',
+    'Il faut battre le fer quand il est chaud',
+    'Chaque chose en son temps',
+    'Abondance de biens ne nuit pas',
+    'Le hasard fait bien les choses',
+    'Les murs ont des oreilles',
+    "Il n'est jamais trop tard pour bien faire",
+    'Ce qui est fait est fait',
+    "Quand le chat n'est pas là, les souris dansent",
+    'Il faut être deux pour danser le tango',
+    'Dans le doute, abstiens-toi',
+    'Au royaume des aveugles, les borgnes sont rois',
+    "Nul n'est prophète en son pays",
+    "Un bon tiens vaut mieux que deux tu l'auras",
+    'Le monde appartient à ceux qui se lèvent tôt',
   ];
 
   protected readonly lines = {
@@ -160,6 +253,10 @@ export class Cypher implements OnInit {
     const isSolved = this.codes().every((code) => this.isCorrect(code));
     if (isSolved) {
       alert('Félicitations, vous avez trouvé la bonne réponse');
+      const quote = this.words()
+        .map((w) => w.map((c) => c.char).join(''))
+        .join(' ');
+      this.solved.emit({ kind: 'text', text: quote + ' - ' + this.solution });
     } else {
       alert("Vous n'avez pas la bonne réponse. Réessayez.");
     }
@@ -177,12 +274,7 @@ export class Cypher implements OnInit {
   }
 
   private loadNewChallenge(): void {
-    this.isLoading.set(true);
-
-    this.fetchQuote().subscribe((quote) => {
-      this.startChallenge(quote);
-      this.isLoading.set(false);
-    });
+    this.startChallenge(this.randomFallbackQuote());
   }
 
   private startChallenge(plainText: string): void {
@@ -204,13 +296,14 @@ export class Cypher implements OnInit {
     this.words.set(words);
     this.guesses.set({});
     this.revealed.set(new Set());
-    this.selectedCode.set(null);
 
     // Une lettre est ouverte dès le départ
     const codes = this.codes();
     if (codes.length) {
       this.reveal(codes[Math.floor(Math.random() * codes.length)]);
     }
+
+    this.selectedCode.set(this.nextUnsolved(codes[0] ?? '') ?? null);
   }
 
   private reveal(code: string): void {
@@ -232,25 +325,6 @@ export class Cypher implements OnInit {
       if (!this.isCorrect(code)) return code;
     }
     return null;
-  }
-
-  private fetchQuote(): Observable<string> {
-    return this.http
-      .get<QuotableResponse>(this.QUOTE_API_URL, {
-        params: { maxLength: this.maxLength.toString() },
-      })
-      .pipe(
-        map((response) => this.normalizeQuote(response.content)),
-        // On s'assure qu'il y a au moins une lettre à chiffrer
-        map((quote) => (/[A-Z]/.test(quote) ? quote : this.randomFallbackQuote())),
-        catchError((error) => {
-          console.warn(
-            'Impossible de récupérer une citation, citation de secours utilisée.',
-            error,
-          );
-          return of(this.randomFallbackQuote());
-        }),
-      );
   }
 
   private randomFallbackQuote(): string {

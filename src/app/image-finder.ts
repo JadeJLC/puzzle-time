@@ -1,13 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, output } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, of, catchError, forkJoin } from 'rxjs';
 import { FormsModule } from '@angular/forms';
-
-export interface CaptchaImage {
-  id: string;
-  url: string;
-  word: string;
-}
+import { StageResult, CaptchaImage } from './stage-result';
 
 interface UnsplashSearchResponse {
   results: Array<{
@@ -48,6 +43,7 @@ interface UnsplashSearchResponse {
 })
 export class ImageFinder implements OnInit {
   private readonly http = inject(HttpClient);
+  protected readonly solved = output<StageResult>();
 
   protected solutionWord: string = '';
   protected solutionWord_fr: string = '';
@@ -56,7 +52,7 @@ export class ImageFinder implements OnInit {
     rules: 'Find all the images featuring :',
     rules_fr: 'Trouvez toutes les images qui représentent :',
     submit: 'Verify my answer',
-    submit_fr: 'Vérfier ma réponse',
+    submit_fr: 'Vérifier ma réponse',
   };
 
   private readonly keywords = [
@@ -71,7 +67,6 @@ export class ImageFinder implements OnInit {
     'ladybug',
     'coffee',
     'tea',
-    'sugar',
     'chocolate',
     'cereal',
     'popcorn',
@@ -114,7 +109,6 @@ export class ImageFinder implements OnInit {
     'coccinelle',
     'café',
     'thé',
-    'sucre',
     'chocolat',
     'céréales',
     'popcorn',
@@ -175,7 +169,7 @@ export class ImageFinder implements OnInit {
     this.solutionWord = en;
     this.solutionWord_fr = fr;
 
-    const solutionCount = 5 + Math.floor(Math.random() * (9 - 3 + 1));
+    const solutionCount = 5 + Math.floor(Math.random() * (8 - 3 + 1));
     const decoyCount = 16 - solutionCount;
 
     const decoyWords = this.shuffle(
@@ -205,7 +199,13 @@ export class ImageFinder implements OnInit {
     const noWrongSelected = [...selected].every((id) => solutionIds.includes(id));
 
     if (allSolutionsSelected && noWrongSelected) {
-      alert('Félicitations, vous avez trouvé la bonne réponse');
+      this.solved.emit({
+        kind: 'images',
+        images: this.images(),
+        selectedIds: [...selected],
+        solutionIds,
+        solutionWord: this.solutionWord,
+      });
     } else {
       alert("Vous n'avez pas la bonne réponse. Réessayez.");
     }

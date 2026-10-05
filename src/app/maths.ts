@@ -1,6 +1,7 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, output } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { StageResult } from './stage-result';
 
 @Component({
   selector: 'app-maths',
@@ -25,6 +26,7 @@ import { FormsModule } from '@angular/forms';
 })
 export class MathGame implements OnInit {
   private readonly http = inject(HttpClient);
+  protected readonly solved = output<StageResult>();
 
   protected calculation = '';
   private calcAnswer: number = 0;
@@ -41,7 +43,7 @@ export class MathGame implements OnInit {
 
   protected checkAnswer(): void {
     if (parseInt(this.playerInput, 10) === this.calcAnswer) {
-      alert('Félicitations, vous avez trouvé la bonne réponse');
+      this.solved.emit({ kind: 'text', text: `${this.calculation} = ${this.calcAnswer}` });
     } else {
       alert("Vous n'avez pas la bonne réponse. Réessayez.");
     }
