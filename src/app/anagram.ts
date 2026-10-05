@@ -37,7 +37,7 @@ export class Anagram implements OnInit {
     answer: 'Your answer',
     answer_fr: 'Votre réponse ',
     submit: 'Verify my answer',
-    submit_fr: 'Vérfier ma réponse',
+    submit_fr: 'Vérifier ma réponse',
   };
 
   ngOnInit(): void {

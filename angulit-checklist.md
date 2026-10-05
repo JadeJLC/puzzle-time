@@ -23,9 +23,9 @@
 
 ### Captcha Images
 
-- [ ] Modèle de données pour un "challenge" (type, contenu, réponse attendue)
-- [ ] Grille d'images sélectionnables (state local : sélection courante)
-- [ ] Vérification de la réponse du joueur (comparaison images vs sélection)
+- [x] Modèle de données pour un "challenge" (type, contenu, réponse attendue)
+- [x] Grille d'images sélectionnables (state local : sélection courante)
+- [x] Vérification de la réponse du joueur (comparaison images vs sélection)
 
 ### Captcha Anagramme
 
@@ -35,9 +35,9 @@
 
 ### Captcha Cypher
 
-- [ ] Récupération de citations courtes
-- [ ] Cryptage par remplacement de lettres
-- [ ] Vérification de la réponse du joueur (comparaison cryptage vs équivalence sélectionnés)
+- [x] Récupération de citations courtes
+- [x] Cryptage par remplacement de lettres
+- [x] Vérification de la réponse du joueur (comparaison cryptage vs équivalence sélectionnés)
 
 ### Captcha Maths
 

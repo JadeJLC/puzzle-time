@@ -463,4 +463,138 @@ main.captcha {
 .puzzle-zone .player-answer input::placeholder {
   font-style: italic;
 }
+
+.puzzle-zone .image-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 5px;
+  width: 80%;
+  margin: auto;
+}
+
+.puzzle-zone .image-tile {
+  display: block;
+  aspect-ratio: 1;
+  padding: 2px;
+  margin: 0px;
+  overflow: hidden;
+  background-color: var(--write-classic);
+  position: relative;
+}
+
+.puzzle-zone .image-tile.selected {
+  background-color: var(--button-red);
+  border-color: var(--button-red);
+  box-shadow: -1px 2px 55px 34px var(--button-red) inset;
+}
+
+.puzzle-zone .image-tile .check {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  color: var(--button-white);
+  border-radius: 100%;
+  background-color: var(--button-red);
+  padding: 5px;
+  height: 20px;
+  width: 20px;
+}
+
+.puzzle-zone .image-tile.selected .check {
+  display: block;
+}
+
+.puzzle-zone .image-tile img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--small-radius);
+}
+
+.quote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.word {
+  display: flex;
+  gap: 4px;
+}
+
+.puzzle-zone .cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 2rem;
+  padding: 2px 0 4px;
+  background: var(--background-peach);
+  border: var(--border-classic);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cell:disabled {
+  cursor: default;
+}
+.cell:disabled .guess {
+  color: var(--write-classic) !important;
+}
+
+.cell.highlight {
+  background: var(--button-gold);
+  border-color: var(--hover-gold);
+}
+.guess {
+  display: block;
+  width: 100%;
+  min-height: 1.6rem;
+  line-height: 1.6rem;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--hover-gold);
+  border-bottom: 2px solid var(--write-classic);
+  border-color: inherit;
+}
+
+.cell.conflict .guess {
+  color: var(--button-red);
+}
+.code {
+  margin-top: 2px;
+  font-family: var(--font-common);
+  font-size: 0.75rem;
+  color: var(--write-classic);
+}
+.punct {
+  align-self: flex-end;
+  padding-bottom: 6px;
+  font-size: 1.6rem;
+  color: var(--write-classic);
+}
+.keyboard {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 20px;
+}
+.puzzle-zone .key {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 6px;
+  color: var(--button-white);
+  background-color: var(--write-classic);
+  font-weight: 600;
+  cursor: pointer;
+}
+.key.used {
+  opacity: 0.35;
+}
+.key-wide {
+  width: 5rem;
+}
 /* #endregion */
