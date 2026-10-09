@@ -64,19 +64,20 @@ import { StageResult } from './stage-result';
           <p>{{ timeline.finished }} {{ currentStageData()?.time }}s</p>
           <button (click)="resumeToCurrent()">{{ timeline.resume }}</button>
         </div>
-      } @else {
-        @switch (currentType()) {
+      }
+      @for (stage of activeStage(); track stage.id) {
+        @switch (stage.type) {
           @case ('Image finder') {
-            <app-image-finder (solved)="onStageSolved($event)" />
+            <app-image-finder [stageId]="stage.id" (solved)="onStageSolved($event)" />
           }
           @case ('Math question') {
-            <app-maths (solved)="onStageSolved($event)" />
+            <app-maths [stageId]="stage.id" (solved)="onStageSolved($event)" />
           }
           @case ('Cypher') {
-            <app-cypher (solved)="onStageSolved($event)" />
+            <app-cypher [stageId]="stage.id" (solved)="onStageSolved($event)" />
           }
           @case ('Anagram') {
-            <app-anagram (solved)="onStageSolved($event)" />
+            <app-anagram [stageId]="stage.id" (solved)="onStageSolved($event)" />
           }
         }
       }
@@ -90,6 +91,11 @@ export class Captcha {
 
   protected readonly puzzles = this.state.selectedPuzzles;
   protected gameStages = this.state.gameStages;
+
+  protected readonly activeStage = computed(() => {
+    const stage = this.currentStageData();
+    return stage && !stage.finished ? [stage] : [];
+  });
 
   protected readonly currentStageData = computed(() =>
     this.gameStages().find((s) => s.id === this.state.currentStage()),

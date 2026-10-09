@@ -1,7 +1,14 @@
-import { Component, OnInit, inject, output } from '@angular/core';
+import { Component, OnInit, inject, output, input } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { StageResult } from './stage-result';
+import { GameState } from './game-state';
+
+interface MathDraft {
+  calculation: string;
+  answer: number;
+  playerInput: string;
+}
 
 @Component({
   selector: 'app-maths',
@@ -13,7 +20,8 @@ import { StageResult } from './stage-result';
       {{ lines.answer }}:
       <input
         type="text"
-        [(ngModel)]="playerInput"
+        [ngModel]="playerInput"
+        (ngModelChange)="onInput($event)"
         (change)="checkAnswer()"
         [placeholder]="lines.answer"
       />
@@ -56,8 +64,33 @@ export class MathGame implements OnInit {
     return operators[index];
   }
 
+  readonly stageId = input.required<number>();
+  private readonly state = inject(GameState);
+
   ngOnInit(): void {
-    this.writeCalculation();
+    const draft = this.state.getDraft<MathDraft>(this.stageId());
+    if (draft) {
+      this.calculation = draft.calculation;
+      this.calcAnswer = draft.answer;
+      this.playerInput = draft.playerInput;
+    } else {
+      this.writeCalculation();
+      this.saveDraft();
+    }
+  }
+
+  protected onInput(value: string): void {
+    this.playerInput = value;
+    this.saveDraft();
+  }
+
+  private saveDraft(): void {
+    const draft: MathDraft = {
+      calculation: this.calculation,
+      answer: this.calcAnswer,
+      playerInput: this.playerInput,
+    };
+    this.state.saveDraft(this.stageId(), draft);
   }
 
   private writeCalculation(): void {

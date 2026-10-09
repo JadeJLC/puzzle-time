@@ -15,16 +15,13 @@ export interface GameStage {
   summary: StageResult | null;
 }
 
-const PUZZLES_KEY = 'angulit-selected-puzzles';
-const STAGES_KEY = 'angulit-stages';
-const CURRENT_STAGE_KEY = 'angulit-current-stage';
 const STAGE_COUNT = 4;
 
 @Injectable({ providedIn: 'root' })
 export class GameState {
-  private readonly _selectedPuzzles = signal<Puzzle[]>(this.load(PUZZLES_KEY, []));
-  private readonly _gameStages = signal<GameStage[]>(this.load(STAGES_KEY, []));
-  private readonly _currentStage = signal<number>(this.load(CURRENT_STAGE_KEY, 1));
+  private readonly _selectedPuzzles = signal<Puzzle[]>(this.load('angulit-selected-puzzles', []));
+  private readonly _gameStages = signal<GameStage[]>(this.load('angulit-stages', []));
+  private readonly _currentStage = signal<number>(this.load('angulit-current-stage', 1));
 
   readonly selectedPuzzles = this._selectedPuzzles.asReadonly();
   readonly gameStages = this._gameStages.asReadonly();
@@ -34,7 +31,19 @@ export class GameState {
     () => this._gameStages().length > 0 && this._gameStages().every((s) => s.finished),
   );
 
+  private drafts: Record<number, unknown> = this.load('angulit-drafts', {});
+
+  getDraft<T>(stageId: number): T | null {
+    return (this.drafts[stageId] as T | undefined) ?? null;
+  }
+
+  saveDraft(stageId: number, data: unknown): void {
+    this.drafts = { ...this.drafts, [stageId]: data };
+    localStorage.setItem('angulit-drafts', JSON.stringify(this.drafts));
+  }
+
   setSelectedPuzzles(puzzles: Puzzle[]): void {
+    this.drafts = {};
     this._selectedPuzzles.set(puzzles);
     this._gameStages.set(this.createStageList(puzzles));
     this._currentStage.set(1);
@@ -42,6 +51,8 @@ export class GameState {
   }
 
   completeStage(id: number, time: number, summary: StageResult): void {
+    const { [id]: _removed, ...rest } = this.drafts;
+    this.drafts = rest;
     this._gameStages.update((stages) =>
       stages.map((s) => (s.id === id ? { ...s, finished: true, time, summary } : s)),
     );
@@ -82,9 +93,10 @@ export class GameState {
   }
 
   private saveAll(): void {
-    localStorage.setItem(PUZZLES_KEY, JSON.stringify(this._selectedPuzzles()));
-    localStorage.setItem(STAGES_KEY, JSON.stringify(this._gameStages()));
-    localStorage.setItem(CURRENT_STAGE_KEY, JSON.stringify(this._currentStage()));
+    localStorage.setItem('angulit-drafts', JSON.stringify(this.drafts));
+    localStorage.setItem('angulit-selected-puzzles', JSON.stringify(this._selectedPuzzles()));
+    localStorage.setItem('angulit-stages', JSON.stringify(this._gameStages()));
+    localStorage.setItem('angulit-current-stage', JSON.stringify(this._currentStage()));
   }
 
   private load<T>(key: string, fallback: T): T {

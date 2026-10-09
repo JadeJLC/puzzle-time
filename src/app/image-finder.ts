@@ -1,8 +1,9 @@
-import { Component, OnInit, inject, signal, output } from '@angular/core';
+import { Component, OnInit, inject, signal, output, input } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, of, catchError, forkJoin } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { StageResult, CaptchaImage } from './stage-result';
+import { GameState } from './game-state';
 
 interface UnsplashSearchResponse {
   results: Array<{
@@ -11,6 +12,13 @@ interface UnsplashSearchResponse {
       small: string;
     };
   }>;
+}
+
+interface ImageDraft {
+  solutionWord: string;
+  solutionWord_fr: string;
+  images: CaptchaImage[];
+  selectedIds: string[];
 }
 
 @Component({
@@ -144,8 +152,29 @@ export class ImageFinder implements OnInit {
   protected readonly selectedIds = signal<ReadonlySet<string>>(new Set());
   protected readonly isLoading = signal(false);
 
+  readonly stageId = input.required<number>();
+  private readonly state = inject(GameState);
+
   ngOnInit(): void {
-    this.generateImageGrid();
+    const draft = this.state.getDraft<ImageDraft>(this.stageId());
+    if (draft) {
+      this.solutionWord = draft.solutionWord;
+      this.solutionWord_fr = draft.solutionWord_fr;
+      this.images.set(draft.images);
+      this.selectedIds.set(new Set(draft.selectedIds));
+    } else {
+      this.generateImageGrid();
+    }
+  }
+
+  private saveDraft(): void {
+    const draft: ImageDraft = {
+      solutionWord: this.solutionWord,
+      solutionWord_fr: this.solutionWord_fr,
+      images: this.images(),
+      selectedIds: [...this.selectedIds()],
+    };
+    this.state.saveDraft(this.stageId(), draft);
   }
 
   private shuffle<T>(items: T[]): T[] {
@@ -187,6 +216,8 @@ export class ImageFinder implements OnInit {
       this.images.set(grid);
       this.isLoading.set(false);
     });
+
+    this.saveDraft();
   }
 
   protected checkAnswer(): void {
@@ -221,6 +252,8 @@ export class ImageFinder implements OnInit {
       }
       return next;
     });
+
+    this.saveDraft();
   }
 
   private getRandomWord(): { en: string; fr: string } {

@@ -1,12 +1,30 @@
-import { Component, HostListener, OnInit, computed, inject, signal, output } from '@angular/core';
+import {
+  Component,
+  HostListener,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  output,
+  input,
+} from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { StageResult } from './stage-result';
+import { GameState } from './game-state';
 
 type Mapping = Record<string, string>;
 
 interface Cell {
   char: string;
   cipher: string | null;
+}
+
+interface CypherDraft {
+  words: Cell[][];
+  guesses: Mapping;
+  revealed: string[];
+  selectedCode: string | null;
+  solution: Mapping;
 }
 
 @Component({
@@ -212,8 +230,31 @@ export class Cypher implements OnInit {
   /** Clé réelle utilisée pour chiffrer la citation : code chiffré -> lettre d'origine. */
   private solution: Mapping = {};
 
+  readonly stageId = input.required<number>();
+  private readonly state = inject(GameState);
+
   ngOnInit(): void {
-    this.loadNewChallenge();
+    const draft = this.state.getDraft<CypherDraft>(this.stageId());
+    if (draft) {
+      this.solution = draft.solution;
+      this.words.set(draft.words);
+      this.guesses.set(draft.guesses);
+      this.revealed.set(new Set(draft.revealed));
+      this.selectedCode.set(draft.selectedCode);
+    } else {
+      this.loadNewChallenge();
+    }
+  }
+
+  private saveDraft(): void {
+    const draft: CypherDraft = {
+      words: this.words(),
+      guesses: this.guesses(),
+      revealed: [...this.revealed()],
+      selectedCode: this.selectedCode(),
+      solution: this.solution,
+    };
+    this.state.saveDraft(this.stageId(), draft);
   }
 
   protected guessOf(code: string): string {
@@ -226,6 +267,7 @@ export class Cypher implements OnInit {
 
   protected select(code: string): void {
     this.selectedCode.set(code);
+    this.saveDraft();
   }
 
   protected type(letter: string): void {
@@ -234,6 +276,7 @@ export class Cypher implements OnInit {
 
     this.guesses.update((current) => ({ ...current, [code]: letter }));
     this.selectedCode.set(this.nextUnsolved(code) ?? code);
+    this.saveDraft();
   }
 
   protected erase(): void {
@@ -241,6 +284,7 @@ export class Cypher implements OnInit {
     if (!code || this.revealed().has(code)) return;
 
     this.guesses.update((current) => ({ ...current, [code]: '' }));
+    this.saveDraft();
   }
 
   protected checkAnswer(): void {
@@ -252,7 +296,6 @@ export class Cypher implements OnInit {
 
     const isSolved = this.codes().every((code) => this.isCorrect(code));
     if (isSolved) {
-      alert('Félicitations, vous avez trouvé la bonne réponse');
       const quote = this.words()
         .map((w) => w.map((c) => c.char).join(''))
         .join(' ');
@@ -301,9 +344,11 @@ export class Cypher implements OnInit {
     const codes = this.codes();
     if (codes.length) {
       this.reveal(codes[Math.floor(Math.random() * codes.length)]);
+      this.reveal(codes[Math.floor(Math.random() * codes.length)]);
     }
 
     this.selectedCode.set(this.nextUnsolved(codes[0] ?? '') ?? null);
+    this.saveDraft();
   }
 
   private reveal(code: string): void {

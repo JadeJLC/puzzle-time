@@ -3,6 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { StageResult } from './stage-result';
+import { GameState } from './game-state';
+
+interface AnagramDraft {
+  answer: string;
+  shuffled: string;
+  playerInput: string;
+}
 
 @Component({
   selector: 'app-anagram',
@@ -15,6 +22,7 @@ import { StageResult } from './stage-result';
       <input
         type="text"
         [(ngModel)]="playerInput"
+        (ngModelChange)="onInput($event)"
         (change)="checkAnswer()"
         [placeholder]="lines.answer"
       />
@@ -42,19 +50,44 @@ export class Anagram implements OnInit {
     submit_fr: 'Vérifier ma réponse',
   };
 
+  readonly stageId = input.required<number>();
+  private readonly state = inject(GameState);
+
   ngOnInit(): void {
+    const draft = this.state.getDraft<AnagramDraft>(this.stageId());
+    if (draft) {
+      this.anagramAnswer = draft.answer;
+      this.anagramWord.set(draft.shuffled);
+      this.playerInput = draft.playerInput;
+      return;
+    }
+
     this.getRandomWord().subscribe({
       next: (word: string) => {
         this.anagramAnswer = word;
         this.anagramWord.set(this.suffleWord(word));
+        this.saveDraft();
       },
       error: (err: Error) => console.error('Erreur lors de la récupération du mot', err),
     });
   }
 
+  protected onInput(value: string): void {
+    this.playerInput = value;
+    this.saveDraft();
+  }
+
+  private saveDraft(): void {
+    const draft: AnagramDraft = {
+      answer: this.anagramAnswer,
+      shuffled: this.anagramWord() ?? '',
+      playerInput: this.playerInput,
+    };
+    this.state.saveDraft(this.stageId(), draft);
+  }
+
   protected checkAnswer(): void {
     if (this.playerInput.toLocaleLowerCase() === this.anagramAnswer.toLocaleLowerCase()) {
-      alert('Félicitations, vous avez trouvé la bonne réponse');
       this.solved.emit({ kind: 'text', text: `Mot trouvé : ${this.anagramAnswer}` });
     } else {
       alert("Vous n'avez pas la bonne réponse. Réessayez.");
