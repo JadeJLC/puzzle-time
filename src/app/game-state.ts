@@ -33,6 +33,38 @@ export class GameState {
 
   private drafts: Record<number, unknown> = this.load('angulit-drafts', {});
 
+  private startedAt: Record<number, number> = this.load('angulit-started-at', {});
+  private pausedAt: Record<number, number> = this.load('angulit-paused-at', {});
+
+  startStage(stageId: number): void {
+    const paused = this.pausedAt[stageId];
+
+    if (!this.startedAt[stageId]) {
+      // première fois que l'étape devient active
+      this.startedAt = { ...this.startedAt, [stageId]: Date.now() };
+    } else if (paused) {
+      // reprise : on décale le départ de la durée de la pause
+      this.startedAt = {
+        ...this.startedAt,
+        [stageId]: this.startedAt[stageId] + (Date.now() - paused),
+      };
+      const { [stageId]: _removed, ...rest } = this.pausedAt;
+      this.pausedAt = rest;
+    } else {
+      return;
+    }
+    this.saveTimers();
+  }
+
+  private saveTimers(): void {
+    localStorage.setItem('angulit-started-at', JSON.stringify(this.startedAt));
+    localStorage.setItem('angulit-paused-at', JSON.stringify(this.pausedAt));
+  }
+
+  getStartedAt(stageId: number): number {
+    return this.startedAt[stageId] ?? Date.now();
+  }
+
   getDraft<T>(stageId: number): T | null {
     return (this.drafts[stageId] as T | undefined) ?? null;
   }
@@ -42,8 +74,26 @@ export class GameState {
     localStorage.setItem('angulit-drafts', JSON.stringify(this.drafts));
   }
 
+  reset(): void {
+    this._selectedPuzzles.set([]);
+    this._gameStages.set([]);
+    this._currentStage.set(1);
+
+    this.drafts = {};
+    this.startedAt = {};
+    this.pausedAt = {};
+
+    localStorage.removeItem('angulit-selected-puzzles');
+    localStorage.removeItem('angulit-stages');
+    localStorage.removeItem('angulit-current-stage');
+    localStorage.removeItem('angulit-drafts');
+  }
+
   setSelectedPuzzles(puzzles: Puzzle[]): void {
     this.drafts = {};
+    this.startedAt = {};
+    this.pausedAt = {};
+
     this._selectedPuzzles.set(puzzles);
     this._gameStages.set(this.createStageList(puzzles));
     this._currentStage.set(1);
@@ -60,6 +110,14 @@ export class GameState {
   }
 
   goToStage(id: number): void {
+    // l'étape active est la première non terminée
+    const active = this._gameStages().find((s) => !s.finished);
+
+    // on quitte l'étape active pour une autre : on met son chrono en pause
+    if (active && id !== active.id && !this.pausedAt[active.id]) {
+      this.pausedAt = { ...this.pausedAt, [active.id]: Date.now() };
+    }
+
     this._currentStage.set(id);
     this.saveAll();
   }
@@ -97,6 +155,8 @@ export class GameState {
     localStorage.setItem('angulit-selected-puzzles', JSON.stringify(this._selectedPuzzles()));
     localStorage.setItem('angulit-stages', JSON.stringify(this._gameStages()));
     localStorage.setItem('angulit-current-stage', JSON.stringify(this._currentStage()));
+
+    this.saveTimers();
   }
 
   private load<T>(key: string, fallback: T): T {

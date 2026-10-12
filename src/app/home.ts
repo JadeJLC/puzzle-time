@@ -50,7 +50,7 @@ interface FormattedScore {
               <span>{{ lastScore.date }} <em>•</em> {{ lastScore.details }}</span>
             </div>
           } @else {
-            >{{ result.noresult }}
+            {{ result.noresult }}
           }
         </div>
       </section>
@@ -132,8 +132,8 @@ export class Home implements OnInit {
     this.lastScore = {
       minutes: Math.floor(record.seconds / 60),
       secondes: record.seconds % 60,
-      date: new Date(record.timestamp).toLocaleDateString('en-US'),
-      details: `Puzzle types: ${record.types.join(', ')}`,
+      date: record.date,
+      details: record.details,
     };
   }
 

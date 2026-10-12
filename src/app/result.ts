@@ -1,55 +1,84 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { GameState } from './game-state';
+import { GameState, GameStage } from './game-state';
 import { RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
+
+interface SavedRecord {
+  seconds: number;
+  date: string;
+  date_fr: string;
+  details: string;
+  details_fr: string;
+  stages: GameStage[];
+}
 
 @Component({
   selector: 'app-result',
-  template: `<main class="result">
-    <section class="result-zone">
-      <h1>{{ lines.title }}</h1>
-      <h3>{{ lines.subtitle }}</h3>
+  template: `<ng-template #stageList let-stages>
+      @for (stage of stages; track stage.id) {
+        <article>
+          <h4>{{ lines.stage }} {{ stage.id }} : {{ stage.type }}</h4>
 
-      @if (newRecord) {
-        <div class="new-record">{{ lines.newRecord }}</div>
-      }
-
-      @if (previousBest !== null) {
-        <div class="result-score best">
-          {{ newRecord ? lines.previous : lines.bestScore }}
-          {{ convertScore(previousBest) }}
-        </div>
-      }
-
-      <div class="result-score">
-        <h2>
-          {{ lines.currentScore }} <strong>{{ convertScore(currentScore) }}</strong>
-        </h2>
-
-        <div class="result-details">
-          @for (stage of state.gameStages(); track stage.id) {
-            <article>
-              <h4>{{ lines.stage }} {{ stage.id }} : {{ stage.type }}</h4>
-
-              @let summary = stage.summary;
-              @if (summary) {
-                @if (summary.kind === 'text') {
-                  <p>{{ summary.text }}</p>
-                } @else {
-                  <p>{{ summary.solutionWord }}</p>
-                }
-              }
-              <div>{{ lines.solved }} {{ convertScore(stage.time) }}</div>
-            </article>
+          @let summary = stage.summary;
+          @if (summary) {
+            @if (summary.kind === 'text') {
+              <p>{{ summary.text }}</p>
+            } @else {
+              <p>{{ summary.solutionWord }}</p>
+            }
           }
-        </div>
-      </div>
+          <div>{{ lines.solved }} {{ convertScore(stage.time) }}</div>
+        </article>
+      }
+    </ng-template>
+    <main class="result">
+      <section class="result-zone">
+        <h1>{{ lines.title }}</h1>
+        <h3>{{ lines.subtitle }}</h3>
 
-      <button type="button">
-        <a routerLink="/">{{ lines.retry }}</a>
-      </button>
-    </section>
-  </main>`,
-  imports: [RouterLink],
+        @if (newRecord) {
+          <div class="new-record">{{ lines.newRecord }}</div>
+        }
+
+        @if (previousBest !== null && previousBest > 0) {
+          <div class="result-score best">
+            <h2>
+              {{ newRecord ? lines.previous : lines.bestScore }}
+              <strong>{{ convertScore(previousBest) }}</strong>
+            </h2>
+
+            @if (bestRecord) {
+              <div class="result-details">
+                <ng-container
+                  *ngTemplateOutlet="stageList; context: { $implicit: bestRecord.stages }"
+                />
+              </div>
+            }
+          </div>
+        }
+
+        <span class="sep"></span>
+
+        <div class="result-score">
+          <h2>
+            {{ lines.currentScore }} <strong>{{ convertScore(currentScore) }}</strong>
+          </h2>
+
+          <div class="result-details">
+            <ng-container
+              *ngTemplateOutlet="stageList; context: { $implicit: state.gameStages() }"
+            />
+          </div>
+        </div>
+
+        <div class="result-btns">
+          <button type="button" routerLink="/captcha">{{ lines.back }}</button>
+
+          <button type="button" routerLink="/" (click)="reset()">{{ lines.retry }}</button>
+        </div>
+      </section>
+    </main>`,
+  imports: [RouterLink, NgTemplateOutlet],
 })
 export class Result implements OnInit {
   protected readonly lines = {
@@ -71,6 +100,8 @@ export class Result implements OnInit {
     solved_fr: 'Résolu en',
     stage: 'Stage',
     stage_fr: 'Niveau',
+    back: 'Back to stages review',
+    back_fr: 'Retour aux résultats des niveaux',
   };
 
   protected readonly state = inject(GameState);
@@ -78,6 +109,7 @@ export class Result implements OnInit {
   protected currentScore = 0;
   protected previousBest: number | null = null;
   protected newRecord = false;
+  protected bestRecord: SavedRecord | null = null;
 
   ngOnInit(): void {
     this.compareRecord();
@@ -89,38 +121,50 @@ export class Result implements OnInit {
     return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
   }
 
-  private readRecord() {
-    const stored = localStorage.getItem('angular-record');
-    const record = stored ? JSON.parse(stored) : null;
-    return Number.isFinite(record?.seconds) ? record : null;
+  reset(): void {
+    this.state.reset();
   }
 
-  private compareRecord(): void {
+  protected compareRecord(): void {
     const stages = this.state.gameStages();
-    this.currentScore = stages.reduce((total, s) => total + (Number(s.time) || 0), 0);
+    this.currentScore = stages.reduce((total, stage) => total + stage.time, 0);
     const gameId = JSON.stringify(stages.map((s) => [s.type, s.time]));
 
-    const record = this.readRecord();
+    const lastGame = localStorage.getItem('angular-record-game');
+    const saved = lastGame ? JSON.parse(lastGame) : null;
 
-    // Rechargement de la page : cette partie est déjà enregistrée
-    if (record?.gameId === gameId) {
+    if (saved?.gameId === gameId) {
       this.newRecord = true;
-      this.previousBest = record.previousSeconds ?? null;
+      this.bestRecord = saved.previousRecord;
+      this.previousBest = saved.previousRecord?.seconds ?? 0;
       return;
     }
 
-    this.previousBest = record?.seconds ?? null;
+    const stored = localStorage.getItem('angular-record');
+    this.bestRecord = stored ? JSON.parse(stored) : null;
+    this.previousBest = this.bestRecord ? this.bestRecord.seconds : 0;
 
-    if (record === null || this.currentScore < record.seconds) {
+    if (this.previousBest == 0 || this.currentScore < Number(this.previousBest)) {
       this.newRecord = true;
-      const result = {
-        gameId,
-        seconds: this.currentScore,
-        previousSeconds: this.previousBest,
-        timestamp: Date.now(),
-        types: [...new Set(stages.map((s) => s.type))],
-      };
-      localStorage.setItem('angular-record', JSON.stringify(result));
+
+      const types = [...new Set(stages.map((s) => s.type))].join(', ');
+      const now = new Date();
+
+      localStorage.setItem(
+        'angular-record',
+        JSON.stringify({
+          seconds: this.currentScore,
+          date: now.toLocaleDateString('en-US'),
+          date_fr: now.toLocaleDateString('fr-FR'),
+          details: `Puzzle types: ${types}`,
+          details_fr: `Types de puzzle : ${types}`,
+          stages,
+        }),
+      );
+      localStorage.setItem(
+        'angular-record-game',
+        JSON.stringify({ gameId, previousRecord: this.bestRecord }),
+      );
     }
   }
 }

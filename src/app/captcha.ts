@@ -1,4 +1,12 @@
-import { Component, inject, computed, effect } from '@angular/core';
+import {
+  Component,
+  inject,
+  computed,
+  effect,
+  signal,
+  DestroyRef,
+  afterNextRender,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { GameState, GameStage } from './game-state';
 import { Anagram } from './anagram';
@@ -13,7 +21,7 @@ import { StageResult } from './stage-result';
     <section class="captcha-timeline">
       <h2>{{ timeline.title }}</h2>
       <div>
-        @for (stage of this.gameStages(); track stage) {
+        @for (stage of this.gameStages(); track stage.id) {
           <article
             [class.finished]="stage.finished"
             [class.current]="stage.id === state.currentStage()"
@@ -34,7 +42,12 @@ import { StageResult } from './stage-result';
       </div>
     </section>
     <section class="puzzle-zone">
-      <h1>{{ timeline.stage }} {{ state.currentStage() }} : {{ currentType() }}</h1>
+      <h1>
+        {{ timeline.stage }} {{ state.currentStage() }} : {{ currentType() }}
+        @if (activeStage().length > 0) {
+          <span class="stage-timer">{{ formatTime(elapsed()) }}</span>
+        }
+      </h1>
 
       @if (currentStageData()?.finished) {
         <div class="stage-recap">
@@ -104,8 +117,6 @@ export class Captcha {
   );
   protected readonly currentType = computed(() => this.currentStageData()?.type ?? '');
 
-  private stageStartedAt = Date.now();
-
   protected timeline = {
     title: 'Challenge stages',
     title_fr: 'Niveaux du défi',
@@ -122,11 +133,32 @@ export class Captcha {
     seeResults: 'See my results',
     seeResults_fr: 'Voir le résultat',
   };
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly now = signal(Date.now());
+
+  protected readonly elapsed = computed(() => {
+    const stage = this.currentStageData();
+    if (!stage || stage.finished) return 0;
+    return Math.max(0, Math.round((this.now() - this.state.getStartedAt(stage.id)) / 1000));
+  });
+
+  protected formatTime(seconds: number): string {
+    const minutes = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${minutes}:${String(secs).padStart(2, '0')}`;
+  }
+
   constructor() {
     // Redémarre le chrono à chaque changement d'étape
     effect(() => {
-      this.state.currentStage();
-      this.stageStartedAt = Date.now();
+      const stage = this.currentStageData();
+      if (stage && !stage.finished) this.state.startStage(stage.id);
+    });
+
+    afterNextRender(() => {
+      const timer = setInterval(() => this.now.set(Date.now()), 1000);
+      this.destroyRef.onDestroy(() => clearInterval(timer));
     });
   }
 
@@ -140,7 +172,7 @@ export class Captcha {
     const stage = this.currentStageData();
     if (!stage) return;
 
-    const elapsed = Math.round((Date.now() - this.stageStartedAt) / 1000);
+    const elapsed = Math.round((Date.now() - this.state.getStartedAt(stage.id)) / 1000);
     this.state.completeStage(stage.id, elapsed, summary);
 
     const next = this.gameStages().find((s) => !s.finished);

@@ -50,6 +50,8 @@ export class MathGame implements OnInit {
     if (this.answer.invalid) return;
     if (Number(this.answer.value) === this.calcAnswer) {
       this.solved.emit({ kind: 'text', text: `${this.calculation} = ${this.calcAnswer}` });
+    } else {
+      alert("Vous n'avez pas la bonne réponse. Réessayez.");
     }
   }
 

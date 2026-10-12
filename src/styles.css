@@ -145,7 +145,7 @@ main {
   margin: auto;
   min-height: 100%;
 
-  padding: 15px;
+  padding: 15px 0px;
 
   box-sizing: inherit;
   position: relative;
@@ -254,6 +254,11 @@ main {
 
 .captcha-timeline article:not(.locked) {
   cursor: pointer;
+}
+
+.stage-timer {
+  float: right;
+  color: var(--hover-gold);
 }
 
 .last-result h2 i {
@@ -693,6 +698,10 @@ main.captcha {
   text-align: center;
 }
 
+.best .result-details article {
+  background-color: var(--button-gold);
+}
+
 .result-details h4 {
   margin: 0px;
   color: var(--button-red);
@@ -703,4 +712,27 @@ main.captcha {
   color: var(--write-classic);
   font-style: italic;
   margin: 5px;
+}
+
+.result-btns {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.result-zone button {
+  margin: initial;
+}
+
+.result-zone .sep {
+  display: block;
+  margin: auto;
+  margin-top: 30px;
+  height: 1px;
+  background-color: var(--write-classic);
+  width: 80%;
+  padding: 0px;
+  position: initial;
 }

@@ -58,10 +58,10 @@
 
 ## 6. Résultats + protection de route
 
-- [ ] `ResultComponent` affiche score/détail des réponses
+- [x] `ResultComponent` affiche score/détail des réponses
 - [x] `CanActivateFn` (guard fonctionnel) vérifiant la complétion avant `/result`
 - [x] Redirection vers `/captcha` si accès direct sans complétion
-- [ ] Bouton "Nouveau challenge" → reset du state
+- [x] Bouton "Nouveau challenge" → reset du state
 
 ## Bonus
 
