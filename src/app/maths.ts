@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, output, input } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { FormsModule } from '@angular/forms';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { StageResult } from './stage-result';
 import { GameState } from './game-state';
 
@@ -20,40 +19,37 @@ interface MathDraft {
       {{ lines.answer }}:
       <input
         type="text"
-        [ngModel]="playerInput"
-        (ngModelChange)="onInput($event)"
-        (change)="checkAnswer()"
+        [formControl]="answer"
         [placeholder]="lines.answer"
+        (keydown.enter)="checkAnswer()"
       />
-
-      <button (click)="checkAnswer()">
-        {{ lines.submit }}
-      </button>
+      <button (click)="checkAnswer()" [disabled]="answer.invalid">{{ lines.submit }}</button>
     </div>`,
-  imports: [FormsModule],
+  imports: [ReactiveFormsModule],
 })
 export class MathGame implements OnInit {
-  private readonly http = inject(HttpClient);
   protected readonly solved = output<StageResult>();
 
   protected calculation = '';
   private calcAnswer: number = 0;
-  protected playerInput = '';
+  protected readonly answer = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.pattern(/^-?\d+$/)],
+  });
 
   protected readonly lines = {
     rules: 'Complete the operation without a calculator.',
     rules_fr: "Résolvez l'opération sans calculatrice.",
     answer: 'Your answer',
     answer_fr: 'Votre réponse ',
-    submit: 'Verify my answer',
-    submit_fr: 'Vérifier ma réponse',
+    submit: 'Send my answer',
+    submit_fr: 'Valider ma réponse',
   };
 
   protected checkAnswer(): void {
-    if (parseInt(this.playerInput, 10) === this.calcAnswer) {
+    if (this.answer.invalid) return;
+    if (Number(this.answer.value) === this.calcAnswer) {
       this.solved.emit({ kind: 'text', text: `${this.calculation} = ${this.calcAnswer}` });
-    } else {
-      alert("Vous n'avez pas la bonne réponse. Réessayez.");
     }
   }
 
@@ -72,23 +68,20 @@ export class MathGame implements OnInit {
     if (draft) {
       this.calculation = draft.calculation;
       this.calcAnswer = draft.answer;
-      this.playerInput = draft.playerInput;
+      this.answer.setValue(draft.playerInput);
     } else {
       this.writeCalculation();
       this.saveDraft();
     }
-  }
 
-  protected onInput(value: string): void {
-    this.playerInput = value;
-    this.saveDraft();
+    this.answer.valueChanges.subscribe(() => this.saveDraft());
   }
 
   private saveDraft(): void {
     const draft: MathDraft = {
       calculation: this.calculation,
       answer: this.calcAnswer,
-      playerInput: this.playerInput,
+      playerInput: this.answer.value,
     };
     this.state.saveDraft(this.stageId(), draft);
   }

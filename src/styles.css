@@ -76,7 +76,8 @@ header h1 {
 }
 
 header h1 span,
-.puzzle-zone h3 {
+.puzzle-zone h3,
+.result-zone h3 {
   display: block;
   margin-top: 5px;
   font-size: 0.7em;
@@ -86,7 +87,8 @@ header h1 span,
   text-indent: 10px;
 }
 
-i {
+i,
+header h1 a {
   padding: 5px;
   display: flex;
   align-items: center;
@@ -94,13 +96,14 @@ i {
   position: absolute;
 }
 
-i::before {
+i::before,
+header h1 a::before {
   content: '';
   display: block;
   background-size: cover;
 }
 
-header h1 i {
+header h1 a {
   background-color: var(--button-red);
   border: var(--border-classic);
   border-bottom: var(--thick-bottom);
@@ -109,7 +112,7 @@ header h1 i {
   top: 10px;
 }
 
-header h1 i::before {
+header h1 a::before {
   width: 25px;
   height: 25px;
   -webkit-mask-image: url('../public/puzzle.svg');
@@ -149,7 +152,8 @@ main {
 }
 
 .home section,
-.captcha section {
+.captcha section,
+.result section {
   border: var(--border-classic);
   border-bottom: var(--thicker-bottom);
   padding: 10px 15px;
@@ -327,7 +331,8 @@ main {
 }
 
 .launch-game > button,
-.puzzle-zone button {
+.puzzle-zone button,
+.result-zone button {
   display: block;
   background-color: var(--button-red);
   margin: auto;
@@ -423,7 +428,8 @@ main.captcha {
   font-size: 0.8em;
 }
 
-.puzzle-zone {
+.puzzle-zone,
+.result-zone {
   background-color: var(--button-white);
   margin-top: 30px;
 }
@@ -432,7 +438,8 @@ main.captcha {
   text-align: center;
 }
 
-.puzzle-zone h3 {
+.puzzle-zone h3,
+.result-zone h3 {
   font-size: 1em;
   text-align: center;
   margin-left: 10%;
@@ -617,3 +624,83 @@ main.captcha {
   width: 5rem;
 }
 /* #endregion */
+
+/* #region ***** Page des résultats */
+.result-zone h3 {
+  text-align: left;
+}
+
+.result-zone a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.new-record {
+  font-family: var(--font-title);
+  font-size: 1.6em;
+  text-align: center;
+  color: var(--button-red);
+  text-shadow:
+    var(--background-peach) 0px 0px 5px,
+    var(--background-peach) 0px 0px 10px,
+    var(--background-peach) 0px 0px 15px,
+    var(--hover-gold) 0px 0px 10px,
+    var(--hover-gold) 0px 0px 20px,
+    var(--hover-gold) 0px 0px 30px,
+    var(--hover-gold) 0px 0px 40px,
+    var(--hover-gold) 0px 0px 65px;
+}
+
+.result-score {
+  margin-top: 30px;
+  background-color: var(--button-gold);
+  padding: 15px;
+  font-family: var(--font-common);
+  border: var(--border-classic);
+  border-bottom: var(--thick-bottom);
+  border-radius: var(--medium-radius);
+}
+
+.result-score.best {
+  background-color: var(--hover-gold);
+}
+
+.result-score h2 {
+  font-family: var(--font-title);
+  color: var(--write-classic);
+  margin: 0px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.result-score h2 strong {
+  font-family: var(--font-common);
+  font-weight: 500;
+  font-size: 1.4em;
+}
+
+.result-details {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.result-details article {
+  background-color: var(--background-peach);
+  padding: 10px;
+  border-radius: 10px;
+  flex: 1;
+  text-align: center;
+}
+
+.result-details h4 {
+  margin: 0px;
+  color: var(--button-red);
+  font-family: var(--font-button);
+}
+
+.result-details article p {
+  color: var(--write-classic);
+  font-style: italic;
+  margin: 5px;
+}

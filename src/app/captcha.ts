@@ -62,7 +62,9 @@ import { StageResult } from './stage-result';
           }
 
           <p>{{ timeline.finished }} {{ currentStageData()?.time }}s</p>
-          <button (click)="resumeToCurrent()">{{ timeline.resume }}</button>
+          <button (click)="resumeToCurrent()">
+            {{ state.isGameCompleted() ? timeline.seeResults : timeline.resume }}
+          </button>
         </div>
       }
       @for (stage of activeStage(); track stage.id) {
@@ -117,6 +119,8 @@ export class Captcha {
     alreadyDone_fr: 'Vous avez déjà terminé cette étape.',
     resume: 'Continue where you left off',
     resume_fr: "Reprendre là où je m'étais arrêté",
+    seeResults: 'See my results',
+    seeResults_fr: 'Voir le résultat',
   };
   constructor() {
     // Redémarre le chrono à chaque changement d'étape
@@ -124,6 +128,12 @@ export class Captcha {
       this.state.currentStage();
       this.stageStartedAt = Date.now();
     });
+  }
+
+  ngOnInit(): void {
+    if (this.state.gameStages().length === 0) {
+      this.router.navigate(['/']);
+    }
   }
 
   protected onStageSolved(summary: StageResult): void {
@@ -146,6 +156,10 @@ export class Captcha {
   }
 
   protected resumeToCurrent(): void {
+    if (this.state.isGameCompleted()) {
+      this.router.navigate(['/result']);
+      return;
+    }
     this.state.resumeStage();
   }
 

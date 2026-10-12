@@ -104,15 +104,8 @@ export class Home implements OnInit {
   protected result = {
     title: 'Best result',
     title_fr: 'Meilleur score',
-    scores: [
-      {
-        seconds: 125,
-        date: '09/23/2026',
-        date_fr: '23/09/2026',
-        details: 'Puzzle type: Image finder',
-        details_fr: "Type de puzzle : Recherche d'image",
-      },
-    ],
+    score: null,
+
     noresult: 'No finished game yet. Your best score will show up here when you win a game.',
     noresult_fr:
       "Aucune partie terminée pour le moment. Votre meilleur score s'affichera ici lorsque vous aurez fini un défi.",
@@ -128,26 +121,19 @@ export class Home implements OnInit {
   lastScore: FormattedScore | null = null;
 
   ngOnInit(): void {
-    if (this.result.scores.length === 0) {
+    const stored = localStorage.getItem('angular-record');
+    const record = stored ? JSON.parse(stored) : null;
+
+    if (!Number.isFinite(record?.seconds)) {
       this.lastScore = null;
       return;
     }
 
-    const sortedScores = [...this.result.scores].sort((a, b) => a.seconds - b.seconds);
-    const item = sortedScores[0];
-
-    const secondes = item.seconds % 60;
-    const minutes = Math.floor(item.seconds / 60);
-
-    const timeParts: string[] = [];
-    if (minutes > 0) timeParts.push(`${minutes}m`);
-    if (secondes > 0) timeParts.push(`${secondes}s`);
-
     this.lastScore = {
-      minutes: minutes > 0 ? minutes : 0,
-      secondes: secondes > 0 ? secondes : 0,
-      date: item.date,
-      details: item.details,
+      minutes: Math.floor(record.seconds / 60),
+      secondes: record.seconds % 60,
+      date: new Date(record.timestamp).toLocaleDateString('en-US'),
+      details: `Puzzle types: ${record.types.join(', ')}`,
     };
   }
 

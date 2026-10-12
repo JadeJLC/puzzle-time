@@ -11,15 +11,15 @@
 ## 2. Composants
 
 - [x] `HomeComponent` — écran de départ, bouton "Commencer"
-- [ ] `CaptchaComponent` — logique de challenge + affichage
-- [ ] `ResultComponent` — résumé final
+- [x] `CaptchaComponent` — logique de challenge + affichage
+- [x] `ResultComponent` — résumé final
 - [x] Configurer le routing : `/`, `/captcha`, `/result`
 
 ## 3. Logique du captcha
 
-- [ ] Navigation entre étapes (suivant/précédent) sans perdre les réponses déjà données
-- [ ] Validation d'un niveau pour passage au niveau suivant
-- [ ] Affichage du bon captcha sur la page en fonction du niveau actif
+- [x] Navigation entre étapes (suivant/précédent) sans perdre les réponses déjà données
+- [x] Validation d'un niveau pour passage au niveau suivant
+- [x] Affichage du bon captcha sur la page en fonction du niveau actif
 
 ### Captcha Images
 
@@ -46,21 +46,21 @@
 
 ## 4. Validation de formulaire
 
-- [ ] Reactive Forms (`FormGroup`/`FormControl`) par étape
-- [ ] Validators (custom validator pour "bonne(s) case(s) cochée(s)")
-- [ ] Bouton "Suivant" désactivé tant que le formulaire est invalide
+- [x] Reactive Forms (`FormGroup`/`FormControl`) par étape
+- [x] Validators (custom validator pour "bonne(s) case(s) cochée(s)")
+- [x] Bouton "Suivant" désactivé tant que le formulaire est invalide
 
 ## 5. Gestion d'état
 
-- [ ] Service (`StateService`, avec `signal` ou `BehaviorSubject`) : étape courante, réponses, statut de complétion
-- [ ] Persistance dans `localStorage` (sauvegarde à chaque changement, restauration à l'initialisation)
-- [ ] Nettoyage de l'état à la fin ou au "recommencer"
+- [x] Service (`StateService`, avec `signal` ou `BehaviorSubject`) : étape courante, réponses, statut de complétion
+- [x] Persistance dans `localStorage` (sauvegarde à chaque changement, restauration à l'initialisation)
+- [x] Nettoyage de l'état à la fin ou au "recommencer"
 
 ## 6. Résultats + protection de route
 
 - [ ] `ResultComponent` affiche score/détail des réponses
-- [ ] `CanActivateFn` (guard fonctionnel) vérifiant la complétion avant `/result`
-- [ ] Redirection vers `/captcha` si accès direct sans complétion
+- [x] `CanActivateFn` (guard fonctionnel) vérifiant la complétion avant `/result`
+- [x] Redirection vers `/captcha` si accès direct sans complétion
 - [ ] Bouton "Nouveau challenge" → reset du state
 
 ## Bonus

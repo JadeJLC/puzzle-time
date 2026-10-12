@@ -1,9 +1,10 @@
-import { Component, OnInit, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal, DestroyRef } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { FormsModule } from '@angular/forms';
 import { StageResult } from './stage-result';
 import { GameState } from './game-state';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 interface AnagramDraft {
   answer: string;
@@ -21,17 +22,15 @@ interface AnagramDraft {
       {{ lines.answer }}:
       <input
         type="text"
-        [(ngModel)]="playerInput"
-        (ngModelChange)="onInput($event)"
-        (change)="checkAnswer()"
+        [formControl]="answer"
         [placeholder]="lines.answer"
+        (keydown.enter)="checkAnswer()"
       />
-
-      <button (click)="checkAnswer()">
+      <button (click)="checkAnswer()" [disabled]="answer.invalid">
         {{ lines.submit }}
       </button>
     </div>`,
-  imports: [FormsModule],
+  imports: [ReactiveFormsModule],
 })
 export class Anagram implements OnInit {
   private readonly http = inject(HttpClient);
@@ -39,26 +38,35 @@ export class Anagram implements OnInit {
 
   protected readonly anagramWord = signal<string | null>(null);
   private anagramAnswer = '';
-  protected playerInput = '';
+  protected readonly answer = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.minLength(7)],
+  });
 
   protected readonly lines = {
     rules: 'Rearrange the letters to form a word.',
     rules_fr: 'Réorganisez les lettres pour former un mot.',
     answer: 'Your answer',
     answer_fr: 'Votre réponse ',
-    submit: 'Verify my answer',
-    submit_fr: 'Vérifier ma réponse',
+    submit: 'Send my answer',
+    submit_fr: 'Valider ma réponse',
   };
 
   readonly stageId = input.required<number>();
   private readonly state = inject(GameState);
 
+  private readonly destroyRef = inject(DestroyRef);
+
   ngOnInit(): void {
+    this.answer.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.saveDraft());
+
     const draft = this.state.getDraft<AnagramDraft>(this.stageId());
     if (draft) {
       this.anagramAnswer = draft.answer;
       this.anagramWord.set(draft.shuffled);
-      this.playerInput = draft.playerInput;
+      this.answer.setValue(draft.playerInput, { emitEvent: false });
       return;
     }
 
@@ -72,22 +80,18 @@ export class Anagram implements OnInit {
     });
   }
 
-  protected onInput(value: string): void {
-    this.playerInput = value;
-    this.saveDraft();
-  }
-
   private saveDraft(): void {
     const draft: AnagramDraft = {
       answer: this.anagramAnswer,
       shuffled: this.anagramWord() ?? '',
-      playerInput: this.playerInput,
+      playerInput: this.answer.value,
     };
     this.state.saveDraft(this.stageId(), draft);
   }
 
   protected checkAnswer(): void {
-    if (this.playerInput.toLocaleLowerCase() === this.anagramAnswer.toLocaleLowerCase()) {
+    if (this.answer.invalid) return;
+    if (this.answer.value.trim().toLocaleLowerCase() === this.anagramAnswer.toLocaleLowerCase()) {
       this.solved.emit({ kind: 'text', text: `Mot trouvé : ${this.anagramAnswer}` });
     } else {
       alert("Vous n'avez pas la bonne réponse. Réessayez.");

@@ -1,9 +1,14 @@
-import { Component, OnInit, inject, signal, output, input } from '@angular/core';
+import { Component, OnInit, inject, signal, output, input, DestroyRef } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, of, catchError, forkJoin } from 'rxjs';
-import { FormsModule } from '@angular/forms';
 import { StageResult, CaptchaImage } from './stage-result';
 import { GameState } from './game-state';
+import { AbstractControl, FormControl, ValidationErrors } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+function atLeastOneSelected(control: AbstractControl<string[]>): ValidationErrors | null {
+  return control.value.length > 0 ? null : { nothingSelected: true };
+}
 
 interface UnsplashSearchResponse {
   results: Array<{
@@ -33,8 +38,8 @@ interface ImageDraft {
           <button
             type="button"
             class="image-tile"
-            [class.selected]="selectedIds().has(image.id)"
-            [attr.aria-pressed]="selectedIds().has(image.id)"
+            [class.selected]="isSelected(image.id)"
+            [attr.aria-pressed]="isSelected(image.id)"
             (click)="toggleImage(image.id)"
           >
             <span class="check">✔</span>
@@ -43,11 +48,10 @@ interface ImageDraft {
         }
       </div>
 
-      <button (click)="checkAnswer()">
+      <button (click)="checkAnswer()" [disabled]="selection.invalid">
         {{ lines.submit }}
       </button>
     </div>`,
-  imports: [FormsModule],
 })
 export class ImageFinder implements OnInit {
   private readonly http = inject(HttpClient);
@@ -59,8 +63,8 @@ export class ImageFinder implements OnInit {
   protected readonly lines = {
     rules: 'Find all the images featuring :',
     rules_fr: 'Trouvez toutes les images qui représentent :',
-    submit: 'Verify my answer',
-    submit_fr: 'Vérifier ma réponse',
+    submit: 'Send my answer',
+    submit_fr: 'Valider ma réponse',
   };
 
   private readonly keywords = [
@@ -81,10 +85,8 @@ export class ImageFinder implements OnInit {
     'water',
     'soda',
     'rocks',
-    'waterfall',
     'bottle',
     'computer',
-    'desk',
     'carpet',
     'shoe',
     'bag',
@@ -123,10 +125,8 @@ export class ImageFinder implements OnInit {
     'eau',
     'soda',
     'roches',
-    'cascade',
     'bouteille',
     'ordinateur',
-    'bureau',
     'tapis',
     'chaussure',
     'sac',
@@ -149,19 +149,27 @@ export class ImageFinder implements OnInit {
 
   private readonly unsplashAccessKey = 'JoVpJNqs_f8e-zATvc4B9QJJ8N0O8h7VNHgpNRQeTDs';
   protected readonly images = signal<CaptchaImage[]>([]);
-  protected readonly selectedIds = signal<ReadonlySet<string>>(new Set());
-  protected readonly isLoading = signal(false);
+  protected readonly selection = new FormControl<string[]>([], {
+    nonNullable: true,
+    validators: [atLeastOneSelected],
+  });
 
   readonly stageId = input.required<number>();
   private readonly state = inject(GameState);
 
+  private readonly destroyRef = inject(DestroyRef);
+
   ngOnInit(): void {
+    this.selection.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.saveDraft());
+
     const draft = this.state.getDraft<ImageDraft>(this.stageId());
     if (draft) {
       this.solutionWord = draft.solutionWord;
       this.solutionWord_fr = draft.solutionWord_fr;
       this.images.set(draft.images);
-      this.selectedIds.set(new Set(draft.selectedIds));
+      this.selection.setValue(draft.selectedIds, { emitEvent: false });
     } else {
       this.generateImageGrid();
     }
@@ -172,7 +180,7 @@ export class ImageFinder implements OnInit {
       solutionWord: this.solutionWord,
       solutionWord_fr: this.solutionWord_fr,
       images: this.images(),
-      selectedIds: [...this.selectedIds()],
+      selectedIds: this.selection.value,
     };
     this.state.saveDraft(this.stageId(), draft);
   }
@@ -191,14 +199,13 @@ export class ImageFinder implements OnInit {
   }
 
   private generateImageGrid(): void {
-    this.isLoading.set(true);
-    this.selectedIds.set(new Set());
+    this.selection.setValue([], { emitEvent: false });
 
     const { en, fr } = this.getRandomWord();
     this.solutionWord = en;
     this.solutionWord_fr = fr;
 
-    const solutionCount = 5 + Math.floor(Math.random() * (8 - 3 + 1));
+    const solutionCount = 5 + Math.floor(Math.random() * (8 - 5 + 1));
     const decoyCount = 16 - solutionCount;
 
     const decoyWords = this.shuffle(
@@ -210,30 +217,39 @@ export class ImageFinder implements OnInit {
       this.getImagesByKeyword(this.solutionWord, solutionCount),
       ...decoyWords.map((word) => this.getImagesByKeyword(word, perDecoyWord)),
     ]).subscribe(([solutionImages, ...decoyResults]) => {
-      const decoys = this.shuffle(this.uniqueById(decoyResults.flat())).slice(0, decoyCount);
-      const grid = this.shuffle([...this.uniqueById(solutionImages), ...decoys]);
+      const uniqueSolutions = this.uniqueById(solutionImages);
 
-      this.images.set(grid);
-      this.isLoading.set(false);
+      if (uniqueSolutions.length === 0) {
+        alert('Something went wrong getting the images from Unsplash. Please try again later.');
+        return;
+      }
+      const solutionIds = new Set(uniqueSolutions.map((i) => i.id));
+
+      const decoys = this.shuffle(
+        this.uniqueById(decoyResults.flat()).filter((i) => !solutionIds.has(i.id)),
+      ).slice(0, decoyCount);
+
+      this.images.set(this.shuffle([...uniqueSolutions, ...decoys]));
+      this.saveDraft();
     });
-
-    this.saveDraft();
   }
 
   protected checkAnswer(): void {
+    if (this.selection.invalid) return;
+
+    const selected = this.selection.value;
     const solutionIds = this.images()
       .filter((image) => image.word === this.solutionWord)
       .map((image) => image.id);
-    const selected = this.selectedIds();
 
-    const allSolutionsSelected = solutionIds.every((id) => selected.has(id));
-    const noWrongSelected = [...selected].every((id) => solutionIds.includes(id));
+    const allSolutionsSelected = solutionIds.every((id) => selected.includes(id));
+    const noWrongSelected = selected.every((id) => solutionIds.includes(id));
 
     if (allSolutionsSelected && noWrongSelected) {
       this.solved.emit({
         kind: 'images',
         images: this.images(),
-        selectedIds: [...selected],
+        selectedIds: selected,
         solutionIds,
         solutionWord: this.solutionWord,
       });
@@ -242,18 +258,15 @@ export class ImageFinder implements OnInit {
     }
   }
 
-  protected toggleImage(id: string): void {
-    this.selectedIds.update((current) => {
-      const next = new Set(current);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
+  protected isSelected(id: string): boolean {
+    return this.selection.value.includes(id);
+  }
 
-    this.saveDraft();
+  protected toggleImage(id: string): void {
+    const current = this.selection.value;
+    this.selection.setValue(
+      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
+    );
   }
 
   private getRandomWord(): { en: string; fr: string } {
@@ -287,7 +300,6 @@ export class ImageFinder implements OnInit {
         ),
         catchError((error) => {
           console.error('Error fetching images from Unsplash:', error);
-          alert('Something went wrong getting the images from Unsplash. Please try again later.');
           return of([]);
         }),
       );

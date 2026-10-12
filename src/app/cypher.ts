@@ -8,11 +8,17 @@ import {
   output,
   input,
 } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { StageResult } from './stage-result';
 import { GameState } from './game-state';
+import { AbstractControl, FormControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 type Mapping = Record<string, string>;
+
+function allCodesFilled(getCodes: () => string[]): ValidatorFn {
+  return (control: AbstractControl<Mapping>): ValidationErrors | null =>
+    getCodes().every((code) => !!control.value[code]) ? null : { incomplete: true };
+}
 
 interface Cell {
   char: string;
@@ -72,17 +78,14 @@ interface CypherDraft {
       </button>
     </div>
 
-    <button (click)="checkAnswer()">
+    <button (click)="checkAnswer()" [disabled]="guessControl.invalid">
       {{ lines.submit }}
     </button>`,
 })
 export class Cypher implements OnInit {
-  private readonly http = inject(HttpClient);
   protected readonly solved = output<StageResult>();
 
   fullAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  QUOTE_API_URL = 'https://api.quotable.io/random';
-  maxLength = 60;
 
   defaultQuotes: string[] = [
     'Stay hungry, stay foolish',
@@ -105,7 +108,7 @@ export class Cypher implements OnInit {
     'Look before you leap',
     'Fortune favors the bold',
     'Small steps every day add up to big changes',
-    'Curiosity killed the cat but satisfaction brought it back',
+    'Curiosity killed the cat',
     'The pen is mightier than the sword',
     'Necessity is the mother of invention',
     'Patience is a virtue',
@@ -119,7 +122,7 @@ export class Cypher implements OnInit {
     'The only way to do great work is to love what you do',
     'Failure is simply the opportunity to begin again',
     'Do what you can, with what you have, where you are',
-    "A journey of a thousand miles begins beneath one's feet",
+    'A journey of a thousand miles begins here',
     'Good things come to those who wait',
     'Two heads are better than one',
     "Don't count the days, make the days count",
@@ -132,7 +135,7 @@ export class Cypher implements OnInit {
     'Life is what happens while you are busy making other plans',
     'The mind is everything, what you think you become',
     'Laughter is the best medicine',
-    'Almost everything will work again if you unplug it for a few minutes',
+    'Almost everything will work again if you unplug it',
     'Be yourself, everyone else is already taken',
     'Quality is never an accident',
   ];
@@ -193,16 +196,13 @@ export class Cypher implements OnInit {
   protected readonly lines = {
     rules: 'Find the letter equivalency to reform the quote',
     rules_fr: "Trouver l'équivalent de chaque lettre pour recomposer la citation.",
-    submit: 'Verify my answer',
-    submit_fr: 'Vérifier ma réponse',
+    submit: 'Send my answer',
+    submit_fr: 'Valider ma réponse',
   };
 
   protected readonly letters = this.fullAlphabet.split('');
-
-  protected readonly isLoading = signal(false);
   protected readonly words = signal<Cell[][]>([]);
-  /** Lettre saisie pour chaque code : code -> lettre. */
-  protected readonly guesses = signal<Mapping>({});
+
   protected readonly revealed = signal<ReadonlySet<string>>(new Set());
   protected readonly selectedCode = signal<string | null>(null);
 
@@ -213,6 +213,15 @@ export class Cypher implements OnInit {
       .map((cell) => cell.cipher)
       .filter((code): code is string => code !== null);
     return [...new Set(found)];
+  });
+
+  protected readonly guessControl = new FormControl<Mapping>(
+    {},
+    { nonNullable: true, validators: [allCodesFilled(() => this.codes())] },
+  );
+
+  protected readonly guesses = toSignal(this.guessControl.valueChanges, {
+    initialValue: this.guessControl.value,
   });
 
   /** Codes dont la lettre saisie est déjà utilisée par un autre code. */
@@ -238,7 +247,7 @@ export class Cypher implements OnInit {
     if (draft) {
       this.solution = draft.solution;
       this.words.set(draft.words);
-      this.guesses.set(draft.guesses);
+      this.guessControl.setValue(draft.guesses);
       this.revealed.set(new Set(draft.revealed));
       this.selectedCode.set(draft.selectedCode);
     } else {
@@ -274,7 +283,7 @@ export class Cypher implements OnInit {
     const code = this.selectedCode();
     if (!code || this.revealed().has(code)) return;
 
-    this.guesses.update((current) => ({ ...current, [code]: letter }));
+    this.guessControl.setValue({ ...this.guessControl.value, [code]: letter });
     this.selectedCode.set(this.nextUnsolved(code) ?? code);
     this.saveDraft();
   }
@@ -283,23 +292,23 @@ export class Cypher implements OnInit {
     const code = this.selectedCode();
     if (!code || this.revealed().has(code)) return;
 
-    this.guesses.update((current) => ({ ...current, [code]: '' }));
+    this.guessControl.setValue({ ...this.guessControl.value, [code]: '' });
     this.saveDraft();
   }
 
   protected checkAnswer(): void {
-    const isComplete = this.codes().every((code) => !!this.guessOf(code));
-    if (!isComplete) {
-      alert('Il reste des lettres à remplir.');
-      return;
-    }
+    if (this.guessControl.invalid) return;
 
     const isSolved = this.codes().every((code) => this.isCorrect(code));
     if (isSolved) {
       const quote = this.words()
         .map((w) => w.map((c) => c.char).join(''))
         .join(' ');
-      this.solved.emit({ kind: 'text', text: quote + ' - ' + this.solution });
+
+      const plain = this.words()
+        .map((w) => w.map((c) => (c.cipher !== null ? this.solution[c.cipher] : c.char)).join(''))
+        .join(' ');
+      this.solved.emit({ kind: 'text', text: quote + ' - ' + plain });
     } else {
       alert("Vous n'avez pas la bonne réponse. Réessayez.");
     }
@@ -337,22 +346,21 @@ export class Cypher implements OnInit {
       );
 
     this.words.set(words);
-    this.guesses.set({});
+    this.guessControl.setValue({});
     this.revealed.set(new Set());
 
     // Une lettre est ouverte dès le départ
     const codes = this.codes();
-    if (codes.length) {
-      this.reveal(codes[Math.floor(Math.random() * codes.length)]);
-      this.reveal(codes[Math.floor(Math.random() * codes.length)]);
-    }
+    this.shuffle(codes)
+      .slice(0, 2)
+      .forEach((code) => this.reveal(code));
 
     this.selectedCode.set(this.nextUnsolved(codes[0] ?? '') ?? null);
     this.saveDraft();
   }
 
   private reveal(code: string): void {
-    this.guesses.update((current) => ({ ...current, [code]: this.solution[code] }));
+    this.guessControl.setValue({ ...this.guessControl.value, [code]: this.solution[code] });
     this.revealed.update((current) => new Set([...current, code]));
   }
 
