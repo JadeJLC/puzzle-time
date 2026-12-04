@@ -35,7 +35,6 @@ C'est un projet d'études développé dans le cadre de la formation à Zone01, v
 [![RxJS](https://img.shields.io/badge/RxJS-B7178C?style=for-the-badge&logo=reactivex&logoColor=white)](https://rxjs.dev/)
 [![HTML](https://img.shields.io/badge/HTML-E34F26?style=for-the-badge&logo=html5&logoColor=white)](https://developer.mozilla.org/fr/docs/Web/HTML)
 [![CSS](https://img.shields.io/badge/CSS-1572B6?style=for-the-badge&logo=css3&logoColor=white)](https://developer.mozilla.org/fr/docs/Web/CSS)
-[![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 
 **API externes :**
 
@@ -141,14 +140,6 @@ project-root/
 - **Cypher** : chiffrement par substitution sans lettre inchangée. La saisie se fait au clavier à l'écran ou au clavier physique, et les lettres utilisées plusieurs fois sont signalées comme conflits
 - **Math question** : multiplications avec des nombres jusqu'à 15, additions et soustractions jusqu'à 80 (sans résultat négatif)
 - **Anagram** : le mélange garantit que le mot affiché est différent du mot d'origine
-
-### Tests
-
-Les tests unitaires s'exécutent avec [Vitest](https://vitest.dev/) :
-
-```bash
-ng test
-```
 
 Le framework est configuré, mais les tests unitaires ne sont pas encore écrits.
 
