@@ -1,4 +1,4 @@
-# Angul-it
+# Puzzle Time
 
 <div align="center">
 
@@ -8,7 +8,7 @@
 
 ## Aperçu
 
-Angul-it (affiché sous le nom « Puzzle time ! ») est une application web développée avec Angular. L'utilisateur choisit les types de puzzles qu'il veut résoudre, enchaîne quatre niveaux chronométrés, puis découvre son temps total et le compare à son meilleur score.
+Puzzle time  est une application web développée avec Angular. L'utilisateur choisit les types de puzzles qu'il veut résoudre, enchaîne quatre niveaux chronométrés, puis découvre son temps total et le compare à son meilleur score.
 C'est un projet d'études développé dans le cadre de la formation à Zone01, visant à découvrir Angular : composants standalone, routage, formulaires réactifs, signals et gardes de route.
 
 ## Fonctionnalités
@@ -58,8 +58,8 @@ Node.js et npm doivent être installés sur votre ordinateur, ainsi qu'une conne
 1.  **Cloner le repo**
 
     ```bash
-    git clone https://github.com/JadeJLC/angul-it.git
-    cd angul-it
+    git clone https://github.com/JadeJLC/puzzle-time
+    cd puzzle-time
     ```
 
 2.  **Installer les dépendances**
