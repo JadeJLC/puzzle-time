@@ -133,7 +133,6 @@ export class Cypher implements OnInit {
     'Out of sight, out of mind',
     'Nothing is impossible for those who try',
     'Life is what happens while you are busy making other plans',
-    'The mind is everything, what you think you become',
     'Laughter is the best medicine',
     'Almost everything will work again if you unplug it',
     'Be yourself, everyone else is already taken',
