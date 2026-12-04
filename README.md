@@ -163,11 +163,8 @@ Ce projet permet de développer des compétences dans :
 
 ## Améliorations futures
 
-- [ ] Animations Angular lors des transitions entre niveaux
-- [ ] Tests unitaires (`TestBed`)
 - [ ] Activation de la version française de l'interface
 - [ ] Citations et mots en français pour les puzzles Cypher et Anagram
-- [ ] Nombre de niveaux ajustable
 
 <div align="center">
 
